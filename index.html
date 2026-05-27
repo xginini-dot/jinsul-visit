@@ -24,7 +24,7 @@
   .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:14px 0}.kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px}.kpi .label{color:var(--muted);font-size:13px}.kpi .val{font-size:22px;font-weight:800;margin-top:4px}.kpi .sub{font-size:12px;color:var(--muted);margin-top:3px}
   .section{margin-top:18px}.section h3{font-size:20px;margin:0 0 12px;color:#25180f}.datecards{display:grid;grid-template-columns:repeat(auto-fill,minmax(390px,1fr));gap:16px}.datecard{background:#fffdfa;border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}.datecard .datebar{padding:14px 16px;background:linear-gradient(180deg,#f4ece2,#fffdfa);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}.datecard .datebar b{font-size:18px;color:#2d1d12}.datecard .sum{font-size:13px;color:var(--muted)}.datecard table{min-width:0;width:100%;border-collapse:collapse}.datecard th{position:static;background:#fffaf3;color:#80684e;font-size:12px;padding:9px 12px;border-bottom:1px solid var(--line)}.datecard td{padding:11px 12px;font-size:14px;border-bottom:1px solid #eee5da;text-align:right}.datecard .groupname{text-align:left;font-weight:800;color:#2b2117}.datecard .totalrow td{background:#f8f1e8;font-weight:900}.summaryHost{background:transparent;border:0;overflow:visible;max-height:none}.tablebox{background:#fffdfa;border:1px solid var(--line);border-radius:16px;overflow:auto;max-height:620px;box-shadow:var(--shadow)}table{border-collapse:collapse;width:100%;min-width:980px}th,td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:right;white-space:nowrap}th{position:sticky;top:0;background:#f6efe6;z-index:1;font-weight:800;color:#2b2117}td:first-child,th:first-child,td:nth-child(2),th:nth-child(2),.left{text-align:left}.warn{color:#b45309;font-weight:700}.ok{color:var(--good);font-weight:700}.pill{display:inline-block;border-radius:999px;background:var(--pri2);color:#6f563d;padding:3px 8px;font-weight:700}.small{font-size:12px;color:var(--muted)}
   details{margin-top:12px}summary{cursor:pointer;font-weight:800}.rule{background:#fffaf3;border:1px solid var(--line);border-radius:12px;padding:12px;color:#5a4938;line-height:1.6}
-  .overviewHead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.overviewHead h3{margin:0}.overviewWrap{display:none}.overviewWrap.on{display:block}.overviewTable{min-width:1200px}.overviewTable th,.overviewTable td{text-align:center;vertical-align:middle}.overviewTable th:first-child,.overviewTable td:first-child{text-align:center;position:sticky;left:0;z-index:2;background:#fffdfa;font-weight:900}.overviewTable th:first-child{background:#f6efe6;z-index:3}.overviewCell{display:grid;gap:3px;line-height:1.35;font-size:12px}.overviewCell b{font-size:13px;color:#1f160f}.overviewCell .fee{color:#5f4d3b}.overviewCell .paid{color:#856844}.overviewCell.empty{color:#b0a397;display:block}.overviewTable .dateLabel{font-size:12px;font-weight:900}.overviewTable .dow{display:block;margin-top:5px;color:#6f563d;font-size:12px}.sectionNote{font-size:13px;color:var(--muted);margin-top:-4px;margin-bottom:12px}
+  .overviewHead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.overviewHead h3{margin:0}.overviewWrap{display:none}.overviewWrap.on{display:block}.overviewTable{min-width:1200px}.overviewTable th,.overviewTable td{text-align:center;vertical-align:middle}.overviewTable th:first-child,.overviewTable td:first-child{text-align:center;position:sticky;left:0;z-index:2;background:#fffdfa;font-weight:900}.overviewTable th:first-child{background:#f6efe6;z-index:3}.overviewCell{display:grid;gap:3px;line-height:1.35;font-size:12px}.overviewCell b{font-size:13px;color:#1f160f}.overviewCell .fee{color:#5f4d3b}.overviewCell .paid{color:#856844}.overviewCell.empty{color:#b0a397;display:block}.overviewTable .dateLabel{font-size:12px;font-weight:900}.overviewTable .dow{display:block;margin-top:5px;color:#6f563d;font-size:12px}.periodTotalHead{background:#eadfce!important;color:#3b2a1a!important}.periodTotal{background:#fbf6ee!important}.periodTotalCell b{color:#6f563d}.grandTotalRow td{background:#f5eadc!important;font-weight:900}.grandTotalRow td:first-child{background:#eadfce!important;color:#2b2117}.sectionNote{font-size:13px;color:var(--muted);margin-top:-4px;margin-bottom:12px}
   .footer{text-align:center;color:#7a7066;font-size:12px;padding:24px 0 4px}.footer img{height:42px;opacity:.78;display:block;margin:0 auto 8px;object-fit:contain}
   @media(max-width:900px){.grid,.kpis{grid-template-columns:1fr}.wrap{padding:14px}.hero h1{font-size:28px}.brand img{height:72px}.datecards{grid-template-columns:1fr}}
   @media print{.drop,.toolbar,.btn,details{display:none}.wrap{max-width:none}.card,.tablebox,.datecard{box-shadow:none}.tablebox{max-height:none;overflow:visible}th{position:static}.hero{padding:14px}.hero h1{font-size:26px}.brand img{height:62px}}
@@ -198,6 +198,11 @@ function weekdayLabel(iso){
   const d=new Date(iso+'T00:00:00');
   return isNaN(d.getTime()) ? '' : names[d.getDay()];
 }
+function overviewCellHtml(o, strong=false){
+  if(!o.count && !o.total && !o.paid) return '<span class="overviewCell empty">-</span>';
+  const cls = strong ? 'overviewCell periodTotalCell' : 'overviewCell';
+  return `<div class="${cls}"><b>${money(o.count)}명</b><span class="fee">${money(o.total)}</span><span class="paid">${money(o.paid)}</span></div>`;
+}
 function renderOverviewSummary(fd){
   const table=$('overviewTable');
   if(!table) return;
@@ -212,19 +217,22 @@ function renderOverviewSummary(fd){
   const found=[...new Set(fd.map(r=>r.group))];
   const groups=[...groupOrder.filter(g=>found.includes(g)), ...found.filter(g=>!groupOrder.includes(g)).sort()];
   const map=new Map();
+  const groupTotals=new Map();
+  const dateTotals=new Map();
+  const grand={count:0,total:0,paid:0};
   fd.forEach(r=>{
     const k=r.group+'|'+r.date;
     if(!map.has(k)) map.set(k,{count:0,total:0,paid:0});
-    const o=map.get(k); o.count++; o.total+=r.total; o.paid+=r.paid;
+    if(!groupTotals.has(r.group)) groupTotals.set(r.group,{count:0,total:0,paid:0});
+    if(!dateTotals.has(r.date)) dateTotals.set(r.date,{count:0,total:0,paid:0});
+    [map.get(k), groupTotals.get(r.group), dateTotals.get(r.date), grand].forEach(o=>{o.count++; o.total+=r.total; o.paid+=r.paid;});
   });
-  table.tHead.innerHTML='<tr><th>그룹구분</th>'+dates.map(d=>`<th><span class="dateLabel">${d}</span><span class="dow">(${weekdayLabel(d)})</span></th>`).join('')+'</tr>';
+  table.tHead.innerHTML='<tr><th>그룹구분</th>'+dates.map(d=>`<th><span class="dateLabel">${d}</span><span class="dow">(${weekdayLabel(d)})</span></th>`).join('')+'<th class="periodTotalHead">기간 합계</th></tr>';
   table.tBodies[0].innerHTML=groups.map(g=>{
-    return '<tr><td>'+g+'</td>'+dates.map(d=>{
-      const o=map.get(g+'|'+d)||{count:0,total:0,paid:0};
-      if(!o.count && !o.total && !o.paid) return '<td><span class="overviewCell empty">-</span></td>';
-      return `<td><div class="overviewCell"><b>${money(o.count)}명</b><span class="fee">${money(o.total)}</span><span class="paid">${money(o.paid)}</span></div></td>`;
-    }).join('')+'</tr>';
-  }).join('');
+    const dateCells=dates.map(d=>`<td>${overviewCellHtml(map.get(g+'|'+d)||{count:0,total:0,paid:0})}</td>`).join('');
+    const totalCell=`<td class="periodTotal">${overviewCellHtml(groupTotals.get(g)||{count:0,total:0,paid:0}, true)}</td>`;
+    return '<tr><td>'+g+'</td>'+dateCells+totalCell+'</tr>';
+  }).join('') + '<tr class="grandTotalRow"><td>전체 합계</td>' + dates.map(d=>`<td>${overviewCellHtml(dateTotals.get(d)||{count:0,total:0,paid:0}, true)}</td>`).join('') + `<td class="periodTotal">${overviewCellHtml(grand, true)}</td></tr>`;
 }
 
 function renderExcelLikeSummary(fd){
