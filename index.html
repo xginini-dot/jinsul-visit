@@ -627,6 +627,13 @@
                 <button class="btn secondary" id="xlsxBtn" disabled>엑셀 다운로드</button>
                 <button class="btn light" id="csvBtn" disabled>CSV 다운로드</button>
                 <label>
+                    초진 범위
+                    <select id="initialScope">
+                        <option value="all">기존 방식 (90일 초진 포함)</option>
+                        <option value="exclude90">90일 초진 제외</option>
+                    </select>
+                </label>
+                <label>
                     일자 
                     <select id="dateFilter">
                         <option value="">전체</option>
@@ -882,6 +889,37 @@
             }
             $('visitFiles').addEventListener('change', e => renderFileList('visitFileList', e.target.files));
             $('routeFiles').addEventListener('change', e => renderFileList('routeFileList', e.target.files));
+
+            function classificationChart(chart) {
+                return chart.replace(/\.0+$/, '');
+            }
+
+            function ninetyInitialDays(rows) {
+                const clinicDays = new Set();
+                const initialDays = new Map();
+                const maxChartByDate = new Map();
+                for (const {chart, date, first} of rows) {
+                    const id = classificationChart(chart);
+                    const day = new Date(date + 'T00:00:00Z');
+                    if (!id || /^(?:(?:차트|챠트)번호|합계|소계|총계)$/.test(id.replace(/\s+/g, '')) ||
+                        !Number.isFinite(day.getTime()) || day.toISOString().slice(0, 10) !== date) continue;
+                    clinicDays.add(date);
+                    if (!/초진|신환/.test(first.normalize('NFKC').replace(/\s+/g, ''))) continue;
+                    const number = /^\d+$/.test(id) && Number.isSafeInteger(Number(id)) ? Number(id) : NaN;
+                    initialDays.set(id + '|' + date, {date, number});
+                    if (Number.isFinite(number)) {
+                        maxChartByDate.set(date, Math.max(maxChartByDate.get(date) ?? 0, number));
+                    }
+                }
+                if (!clinicDays.size) return new Set();
+                const chartDistance = initialDays.size / clinicDays.size * 30;
+                const excluded = new Set();
+                for (const [key, {date, number}] of initialDays) {
+                    if (number <= maxChartByDate.get(date) - chartDistance) excluded.add(key);
+                }
+                return excluded;
+            }
+
             function build() {
                 const routeMap = new Map();
                 routeRows.forEach(r => {
@@ -889,6 +927,7 @@
                         routeMap.set(r.chart + '|' + r.date, r);
                 }
                 );
+                const ninetyDays = ninetyInitialDays(visitRows);
                 details = visitRows.filter(r => String(r.first).includes('초진')).map(r => {
                     const rr = routeMap.get(r.chart + '|' + r.date);
                     const total = r.benefit + r.nonpay;
@@ -896,6 +935,7 @@
                         ...r,
                         group: rr ? normalizeGroupName(rr.group) : '미입력',
                         matched: !!rr,
+                        isNinetyInitial: ninetyDays.has(classificationChart(r.chart) + '|' + r.date),
                         total
                     };
                 }
@@ -1059,21 +1099,32 @@
                 table.tBodies[0].innerHTML = html;
             }
 
+            function excludesNinety() {
+                return $('initialScope').value === 'exclude90';
+            }
+
+            function scopedDetails() {
+                return excludesNinety() ? details.filter(r => !r.isNinetyInitial) : details;
+            }
+
             function fillFilters() {
                 const d = $('dateFilter')
                   , g = $('groupFilter');
                 const curD = d.value
                   , curG = g.value;
-                d.innerHTML = '<option value="">전체</option>' + [...new Set(details.map(r => r.date))].sort().map(x => `<option>${x}</option>`).join('');
-                g.innerHTML = '<option value="">전체</option>' + [...new Set(details.map(r => r.group))].sort(groupSort).map(x => `<option>${x}</option>`).join('');
-                d.value = curD;
-                g.value = curG;
+                const scoped = scopedDetails();
+                const dates = [...new Set(scoped.map(r => r.date))].sort();
+                const groups = [...new Set(scoped.map(r => r.group))].sort(groupSort);
+                d.innerHTML = '<option value="">전체</option>' + dates.map(x => `<option>${x}</option>`).join('');
+                g.innerHTML = '<option value="">전체</option>' + groups.map(x => `<option>${x}</option>`).join('');
+                d.value = dates.includes(curD) ? curD : '';
+                g.value = groups.includes(curG) ? curG : '';
             }
             function filteredDetails() {
                 const d = $('dateFilter').value
                   , g = $('groupFilter').value
                   , q = $('searchInput').value.trim().toLowerCase();
-                return details.filter(r => (!d || r.date === d) && (!g || r.group === g) && (!q || [r.chart, r.name, r.group, r.date].join(' ').toLowerCase().includes(q)));
+                return scopedDetails().filter(r => (!d || r.date === d) && (!g || r.group === g) && (!q || [r.chart, r.name, r.group, r.date].join(' ').toLowerCase().includes(q)));
             }
             function render() {
                 const fd = filteredDetails();
@@ -1140,6 +1191,11 @@
                 }
             }
             );
+            $('initialScope').addEventListener('change', () => {
+                if ($('xlsxBtn').disabled) return;
+                fillFilters();
+                render();
+            });
             ['dateFilter', 'groupFilter', 'searchInput'].forEach(id => $(id).addEventListener('input', render));
             function makeExportRows() {
                 const fd = filteredDetails();
@@ -1179,12 +1235,17 @@
                     det
                 };
             }
+            function exportFilename(extension) {
+                const scope = excludesNinety() ? '_90일초진제외' : '';
+                return `의사랑_내원경로_일자별_통계${scope}.${extension}`;
+            }
+
             $('xlsxBtn').addEventListener('click', () => {
                 const {sum, det} = makeExportRows();
                 const wb = XLSX.utils.book_new();
                 XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sum), '일자별그룹요약');
                 XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(det), '초진상세');
-                XLSX.writeFile(wb, '의사랑_내원경로_일자별_통계.xlsx');
+                XLSX.writeFile(wb, exportFilename('xlsx'));
             }
             );
             $('csvBtn').addEventListener('click', () => {
@@ -1196,7 +1257,7 @@
                 });
                 const a = document.createElement('a');
                 a.href = URL.createObjectURL(blob);
-                a.download = '의사랑_내원경로_일자별_통계.csv';
+                a.download = exportFilename('csv');
                 a.click();
                 URL.revokeObjectURL(a.href);
             }
