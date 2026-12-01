@@ -161,12 +161,31 @@
                 margin: 14px 0
             }
 
-            .toolbar select,.toolbar input {
+            .toolbar select,.toolbar input:not([type="checkbox"]) {
                 height: 38px;
                 border: 1px solid var(--line);
                 border-radius: 10px;
                 background: #fff;
                 padding: 0 10px
+            }
+
+            .initial-scope-toggle {
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                margin-inline-start: auto;
+                padding-block: 8px;
+                cursor: pointer;
+                white-space: nowrap;
+            }
+
+            .initial-scope-toggle > input {
+                width: 16px;
+                height: 16px;
+                min-height: 0;
+                margin: 0;
+                accent-color: var(--j-brand, var(--pri-dark));
+                cursor: pointer;
             }
 
             .btn {
@@ -627,13 +646,6 @@
                 <button class="btn secondary" id="xlsxBtn" disabled>엑셀 다운로드</button>
                 <button class="btn light" id="csvBtn" disabled>CSV 다운로드</button>
                 <label>
-                    초진 범위
-                    <select id="initialScope">
-                        <option value="all">기존 방식 (90일 초진 포함)</option>
-                        <option value="exclude90">90일 초진 제외</option>
-                    </select>
-                </label>
-                <label>
                     일자 
                     <select id="dateFilter">
                         <option value="">전체</option>
@@ -647,6 +659,10 @@
                 </label>
                 <label>
                     검색 <input id="searchInput" placeholder="환자명/차트번호/그룹"/>
+                </label>
+                <label class="initial-scope-toggle">
+                    <input id="initialScope" type="checkbox"/>
+                    90일 초진 제외
                 </label>
             </div>
             <div id="status" class="status" style="display:none"></div>
@@ -1100,7 +1116,7 @@
             }
 
             function excludesNinety() {
-                return $('initialScope').value === 'exclude90';
+                return $('initialScope').checked;
             }
 
             function scopedDetails() {
